@@ -1,0 +1,17 @@
+/vendor/
+/build/
+/coverage/
+/.phpunit.cache/
+/.phpunit.result.cache
+/.idea/
+/.vscode/
+/.DS_Store
+/composer.lock
+/phpunit.xml
+/pest.xml
+/.pint.cache
+/.env
+/.env.*
+/.envrc
+*.postman_collection.json
+*.postman_environment.json

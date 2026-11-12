@@ -1,0 +1,97 @@
+{
+    "name": "hyrograsper/laravel-fortis-client",
+    "description": "A typed Laravel client for the Fortis payments API.",
+    "keywords": [
+        "laravel",
+        "fortis",
+        "payments",
+        "api-client"
+    ],
+    "homepage": "https://github.com/hyrograsper/laravel-fortis-client",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Alec Garcia",
+            "email": "alec@hyrograsper.com",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/http": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "spatie/laravel-package-tools": "^1.92"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.10",
+        "laravel/pint": "^1.24",
+        "orchestra/testbench": "^10.6 || ^11.0",
+        "pestphp/pest": "^5.2",
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-type-coverage": "^5.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "rector/rector": "^2.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hyrograsper\\Fortis\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Hyrograsper\\Fortis\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": "pint --parallel",
+        "lint:check": "pint --parallel --test",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "refactor": "rector process",
+        "refactor:check": "rector process --dry-run",
+        "test": "pest --compact",
+        "test:types": "pest --type-coverage --min=100",
+        "test:mutate": "pest --mutate --everything --covered-only --parallel --min=95",
+        "check": [
+            "Composer\\Config::disableProcessTimeout",
+            "@composer validate --strict",
+            "@lint:check",
+            "@analyse",
+            "@refactor:check",
+            "@test",
+            "@test:types",
+            "@test:mutate"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Hyrograsper\\Fortis\\FortisServiceProvider"
+            ],
+            "aliases": {
+                "Fortis": "Hyrograsper\\Fortis\\Facades\\Fortis"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "lint": "Fix code style with Pint.",
+        "lint:check": "Check code style without changing files.",
+        "analyse": "Run PHPStan (Larastan) at level max.",
+        "refactor": "Apply Rector refactors.",
+        "refactor:check": "Show Rector refactors without applying them.",
+        "test": "Run the Pest suite.",
+        "test:types": "Require 100% type coverage.",
+        "test:mutate": "Mutation testing; needs a coverage driver (pcov or xdebug).",
+        "check": "The full quality gate: validate, Pint, PHPStan, Rector, Pest, type coverage, mutation."
+    }
+}

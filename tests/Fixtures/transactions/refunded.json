@@ -1,0 +1,12 @@
+{
+    "data": {
+        "id": "0000000000000000000000a2",
+        "status_code": 111,
+        "reason_code_id": 1000,
+        "transaction_amount": 500,
+        "account_type": "visa",
+        "last_four": "1111",
+        "payment_method": "cc",
+        "verbiage": "Test refund"
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "data": {
+        "id": "0000000000000000000000a1",
+        "status_code": 101,
+        "reason_code_id": 1001,
+        "transaction_amount": 1500,
+        "auth_amount": 1500,
+        "auth_code": "AB12CD",
+        "account_type": "visa",
+        "last_four": "1111",
+        "payment_method": "cc",
+        "avs": "GOOD",
+        "cvv_response": "M",
+        "verbiage": "Test capture"
+    }
+}

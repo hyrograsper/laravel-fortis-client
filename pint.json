@@ -1,0 +1,23 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "declare_strict_types": true,
+        "strict_comparison": true,
+        "strict_param": true,
+        "final_class": true,
+        "void_return": true,
+        "fully_qualified_strict_types": true,
+        "global_namespace_import": {
+            "import_classes": true,
+            "import_constants": false,
+            "import_functions": false
+        },
+        "protected_to_private": true,
+        "mb_str_functions": true,
+        "modernize_types_casting": true,
+        "no_useless_else": true,
+        "no_superfluous_elseif": true,
+        "ordered_interfaces": true,
+        "self_static_accessor": true
+    }
+}

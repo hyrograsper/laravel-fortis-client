@@ -1,0 +1,10 @@
+{
+    "list": [],
+    "pagination": {
+        "type": "Pagination",
+        "total_count": 0,
+        "page_count": 0,
+        "page_number": 1,
+        "page_size": 20
+    }
+}

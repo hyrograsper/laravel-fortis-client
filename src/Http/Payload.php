@@ -40,6 +40,32 @@ final readonly class Payload
         return Scalar::integer($this->values[$key] ?? null);
     }
 
+    public function boolean(string $key): ?bool
+    {
+        $value = $this->values[$key] ?? null;
+
+        return is_bool($value) ? $value : null;
+    }
+
+    /**
+     * The object rows of a list field, or null when the field is not a list.
+     *
+     * @return ?list<self>
+     */
+    public function items(string $key): ?array
+    {
+        $items = $this->values[$key] ?? null;
+
+        if (! is_array($items)) {
+            return null;
+        }
+
+        return array_values(array_map(
+            static fn (array $item): self => new self($item),
+            array_filter($items, is_array(...)),
+        ));
+    }
+
     public function raw(string $key): mixed
     {
         return $this->values[$key] ?? null;

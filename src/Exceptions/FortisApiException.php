@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hyrograsper\Fortis\Exceptions;
 
+use Hyrograsper\Fortis\Http\RequestOutcome;
 use Hyrograsper\Fortis\Support\Scalar;
 use Illuminate\Http\Client\Response;
 use RuntimeException;
@@ -49,5 +50,52 @@ final class FortisApiException extends RuntimeException
     public function isValidationError(): bool
     {
         return $this->kind === ApiErrorKind::Validation;
+    }
+
+    /**
+     * Whether Fortis may have acted on the request: 429 was not processed,
+     * a 5xx may or may not have been, any other error is a definitive answer.
+     */
+    public function outcome(): RequestOutcome
+    {
+        return RequestOutcome::fromStatus($this->status);
+    }
+
+    /**
+     * The per-field messages of a validation error (meta.errors).
+     *
+     * @return array<string, list<string>>
+     */
+    public function fieldErrors(): array
+    {
+        $meta = $this->body['meta'] ?? null;
+        $errors = is_array($meta) ? ($meta['errors'] ?? null) : null;
+
+        if (! is_array($errors)) {
+            return [];
+        }
+
+        $fields = [];
+
+        foreach ($errors as $field => $messages) {
+            if (! is_string($field)) {
+                continue;
+            }
+
+            $fields[$field] = is_array($messages) ? array_values(array_filter($messages, is_string(...))) : [];
+        }
+
+        return $fields;
+    }
+
+    public function hasFieldError(string $field, string $needle): bool
+    {
+        foreach ($this->fieldErrors()[$field] ?? [] as $message) {
+            if (str_contains($message, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

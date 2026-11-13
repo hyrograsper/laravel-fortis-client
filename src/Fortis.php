@@ -6,11 +6,13 @@ namespace Hyrograsper\Fortis;
 
 use Hyrograsper\Fortis\Actions\Elements\CreateClientToken;
 use Hyrograsper\Fortis\Actions\Transactions\CaptureTransaction;
+use Hyrograsper\Fortis\Actions\Transactions\FindTransactionByApiId;
 use Hyrograsper\Fortis\Actions\Transactions\GetTransaction;
 use Hyrograsper\Fortis\Actions\Transactions\RefundTransaction;
 use Hyrograsper\Fortis\Data\ClientToken;
 use Hyrograsper\Fortis\Data\FortisTransaction;
 use Hyrograsper\Fortis\Enums\ElementsAction;
+use Hyrograsper\Fortis\Enums\TransactionExpand;
 use Illuminate\Contracts\Container\Container;
 
 /**
@@ -26,9 +28,14 @@ final readonly class Fortis
         return $this->container->make(CreateClientToken::class)->handle($amount, $action);
     }
 
-    public function getTransaction(string $transactionId): FortisTransaction
+    public function getTransaction(string $transactionId, TransactionExpand ...$expand): FortisTransaction
     {
-        return $this->container->make(GetTransaction::class)->handle($transactionId);
+        return $this->container->make(GetTransaction::class)->handle($transactionId, ...$expand);
+    }
+
+    public function findTransactionByApiId(string $transactionApiId): ?FortisTransaction
+    {
+        return $this->container->make(FindTransactionByApiId::class)->handle($transactionApiId);
     }
 
     public function captureTransaction(
@@ -40,8 +47,8 @@ final readonly class Fortis
         return $this->container->make(CaptureTransaction::class)->handle($transactionId, $amount, $orderNumber, $customerId);
     }
 
-    public function refundTransaction(string $transactionId, int $amount): FortisTransaction
+    public function refundTransaction(string $transactionId, int $amount, string $transactionApiId): FortisTransaction
     {
-        return $this->container->make(RefundTransaction::class)->handle($transactionId, $amount);
+        return $this->container->make(RefundTransaction::class)->handle($transactionId, $amount, $transactionApiId);
     }
 }

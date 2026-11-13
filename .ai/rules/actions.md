@@ -27,6 +27,16 @@ Actions never build URLs with a base URL, never set credentials and never call t
 factory directly. Encode every path segment with `Path::segment()`. Read responses through
 `Payload` and map them to a DTO with a `fromPayload()` named constructor.
 
+## Writes go through WriteRetry
+Every POST/PATCH action wraps its call in `WriteRetry::run()`. Pass a replay resolver
+only when the operation can detect a replay (refund: caller `transaction_api_id`;
+capture: single-shot). The resolver must check the specific field error and
+confirm the found result (amount, status) before returning it, or return null.
+
+## Fortis answers some failures with HTTP 200
+A declined refund is HTTP 200 with `status_code` 301. Never treat 2xx as success;
+read the status on the DTO (`isRefunded()`, `isDeclined()`).
+
 ## Fortis returns '' for enum-like fields
 Fortis sends empty strings (and sometimes unknown values) where an enum is expected; an
 earlier SDK broke on exactly this. DTOs keep the raw value and expose the enum through a

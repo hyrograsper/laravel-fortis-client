@@ -8,18 +8,26 @@ use Hyrograsper\Fortis\Config\FortisConfig;
 use Hyrograsper\Fortis\Data\ClientToken;
 use Hyrograsper\Fortis\Enums\ElementsAction;
 use Hyrograsper\Fortis\Http\FortisHttpClient;
+use Hyrograsper\Fortis\Http\WriteRetry;
 use Hyrograsper\Fortis\Support\Amount;
 
+/**
+ * Creates an Elements transaction intention. It has no idempotency key, so it is
+ * resent only when Fortis provably did not process it.
+ */
 final readonly class CreateClientToken
 {
     public function __construct(
         private FortisHttpClient $client,
         private FortisConfig $config,
+        private WriteRetry $retry,
     ) {}
 
     public function handle(int $amount, ElementsAction $action): ClientToken
     {
-        $payload = $this->client->post('/v1/elements/transaction/intention', [
+        $path = '/v1/elements/transaction/intention';
+
+        $body = [
             'action' => $action->value,
             'digitalWalletsOnly' => false,
             'methods' => [
@@ -27,8 +35,12 @@ final readonly class CreateClientToken
             ],
             'amount' => Amount::atLeast($amount, 0),
             'location_id' => $this->config->locationId,
-        ]);
+        ];
 
-        return new ClientToken($payload->data()->requiredString('client_token'));
+        return $this->retry->run(
+            'POST',
+            $path,
+            fn (): ClientToken => new ClientToken($this->client->post($path, $body)->data()->requiredString('client_token')),
+        );
     }
 }

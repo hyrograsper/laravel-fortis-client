@@ -1,5 +1,18 @@
 {
+    "type": "TransactionIntention",
     "data": {
+        "action": "sale",
+        "digitalWalletsOnly": false,
+        "methods": [
+            {
+                "type": "cc",
+                "product_transaction_id": "test-product-transaction-id"
+            }
+        ],
+        "amount": 1300,
+        "location_id": "test-location-id",
+        "save_account": false,
+        "currency_code": "USD",
         "client_token": "fake-client-token"
     }
 }

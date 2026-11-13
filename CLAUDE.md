@@ -17,8 +17,12 @@ A pure Fortis API client for Laravel 12/13 on PHP 8.4+.
 ## Layout
 - `src/Actions/<Domain>/<VerbNoun>.php`: one action per API operation (see `.ai/rules/actions.md`).
 - `src/Fortis.php` + `src/Facades/Fortis.php`: thin entry point composing the actions.
-- `src/Http/FortisHttpClient.php`: the only class that talks HTTP (retry allowlist,
-  backoff, timeouts, uncached polling, debug logging without secrets).
+- `src/Http/FortisHttpClient.php`: the only class that talks HTTP (read retries with
+  the status allowlist, backoff, timeouts, uncached polling, debug logging without
+  secrets). Writes (POST/PATCH) are sent once; their failures carry a `RequestOutcome`
+  (`ConnectionFailure` maps the cURL errno).
+- `src/Http/WriteRetry.php`: resends a write only when provably safe and resolves
+  replays through a callback from the action; otherwise `FortisOutcomeUnknown`.
 - `src/Config/FortisConfig.php`: validated config value object, resolved per use.
 - `src/Data`, `src/Enums`, `src/Exceptions`: typed DTOs, tolerant enums, typed errors.
 

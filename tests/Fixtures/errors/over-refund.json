@@ -1,0 +1,14 @@
+{
+    "type": "Error",
+    "id": "00000000-0000-0000-0000-000000000000",
+    "statusCode": 422,
+    "title": "Unprocessable Entity",
+    "detail": "Data Validation Failed.",
+    "meta": {
+        "errors": {
+            "transaction_amount": [
+                "Cannot refund more than the original amount"
+            ]
+        }
+    }
+}

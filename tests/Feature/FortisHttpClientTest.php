@@ -8,6 +8,7 @@ use Hyrograsper\Fortis\Exceptions\FortisConnectionException;
 use Hyrograsper\Fortis\Exceptions\InvalidFortisResponse;
 use Hyrograsper\Fortis\Http\FortisHttpClient;
 use Hyrograsper\Fortis\Http\Payload;
+use Hyrograsper\Fortis\Http\RequestOutcome;
 use Hyrograsper\Fortis\Tests\Support\ArrayLogger;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -291,4 +292,105 @@ it('logs failed requests when debug is on', function (): void {
     catchFortisApiException(fn (): Payload => fortisClient()->get('/v1/things'));
 
     expect($logger->records[0]['context'])->toBe(['method' => 'GET', 'path' => '/v1/things', 'status' => 404]);
+});
+
+it('sends a write only once, even for an allowlisted status', function (string $method): void {
+    Http::fake(['*' => Http::response(['detail' => 'busy'], 503)]);
+
+    $exception = catchFortisApiException(fn (): Payload => $method === 'POST'
+        ? fortisClient()->post('/v1/things', [])
+        : fortisClient()->patch('/v1/things/abc', []));
+
+    expect($exception->status)->toBe(503)
+        ->and($exception->outcome())->toBe(RequestOutcome::Unknown);
+
+    Http::assertSentCount(1);
+})->with(['POST', 'PATCH']);
+
+it('sends a write only once on a connection failure and says whether it was sent', function (int $errno, RequestOutcome $outcome): void {
+    $attempts = 0;
+    Http::fake(function () use (&$attempts, $errno): never {
+        $attempts++;
+
+        throw fortisConnectionFailure($errno);
+    });
+
+    expect(fn (): Payload => fortisClient()->patch('/v1/things/abc', []))
+        ->toThrow(function (FortisConnectionException $exception) use ($outcome): void {
+            expect($exception->outcome)->toBe($outcome)
+                ->and($exception->getMessage())->toBe('Could not reach the Fortis API (PATCH /v1/things/abc).');
+        })
+        ->and($attempts)->toBe(1);
+})->with([
+    'refused' => [7, RequestOutcome::NotProcessed],
+    'timed out' => [28, RequestOutcome::Unknown],
+]);
+
+it('marks an exhausted read connection failure with its outcome', function (): void {
+    Http::fake(fn (): never => throw fortisConnectionFailure(6));
+
+    expect(fn (): Payload => fortisClient()->get('/v1/things'))
+        ->toThrow(function (FortisConnectionException $exception): void {
+            expect($exception->outcome)->toBe(RequestOutcome::NotProcessed);
+        });
+});
+
+it('says whether Fortis processed a failed request from its status', function (int $status, RequestOutcome $outcome): void {
+    Http::fake(['*' => Http::response(['detail' => 'nope'], $status)]);
+
+    $exception = catchFortisApiException(fn (): Payload => fortisClient()->patch('/v1/things/abc', []));
+
+    expect($exception->outcome())->toBe($outcome);
+})->with([
+    [429, RequestOutcome::NotProcessed],
+    [500, RequestOutcome::Unknown],
+    [502, RequestOutcome::Unknown],
+    [599, RequestOutcome::Unknown],
+    [499, RequestOutcome::Rejected],
+    [422, RequestOutcome::Rejected],
+    [400, RequestOutcome::Rejected],
+]);
+
+it('exposes the field errors of a real validation error', function (): void {
+    Http::fake(['*' => Http::response(fortisFixture('errors/duplicate-api-id'), 422)]);
+
+    $exception = catchFortisApiException(fn (): Payload => fortisClient()->patch('/v1/things/abc', []));
+
+    expect($exception->detail)->toBe('Data Validation Failed.')
+        ->and($exception->fieldErrors())->toBe(['transaction_api_id' => ['transaction_api_id already exists in this location']])
+        ->and($exception->hasFieldError('transaction_api_id', 'already exists'))->toBeTrue()
+        ->and($exception->hasFieldError('transaction_api_id', 'cannot refund'))->toBeFalse()
+        ->and($exception->hasFieldError('action', 'already exists'))->toBeFalse();
+});
+
+it('reads no field errors from a precondition error or a malformed body', function (array $body): void {
+    Http::fake(['*' => Http::response($body, 412)]);
+
+    $exception = catchFortisApiException(fn (): Payload => fortisClient()->get('/v1/things'));
+
+    expect($exception->fieldErrors())->toBe([]);
+})->with([
+    'precondition' => [fortisFixture('errors/precondition')],
+    'errors not an object' => [['meta' => ['errors' => 'bad']]],
+    'meta not an object' => [['meta' => 'bad']],
+]);
+
+it('keeps only string messages of field errors', function (): void {
+    Http::fake(['*' => Http::response(['meta' => ['errors' => [
+        3 => ['numeric key'],
+        'action' => [7, ['nested'], 'Cannot do that'],
+        'amount' => 'not a list',
+    ]]], 422)]);
+
+    $exception = catchFortisApiException(fn (): Payload => fortisClient()->get('/v1/things'));
+
+    expect($exception->fieldErrors())->toBe(['action' => ['Cannot do that'], 'amount' => []]);
+});
+
+it('sends nested query parameters with encoded brackets', function (): void {
+    Http::fake(['*' => Http::response(['list' => []])]);
+
+    fortisClient()->get('/v1/things', ['filter' => ['transaction_api_id' => 'abc']]);
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.sandbox.fortis.tech/v1/things?filter%5Btransaction_api_id%5D=abc');
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hyrograsper\Fortis\Config;
 
+use BackedEnum;
 use Hyrograsper\Fortis\Exceptions\InvalidFortisConfiguration;
 
 final readonly class ConfigReader
@@ -77,6 +78,27 @@ final readonly class ConfigReader
         }
 
         return $value;
+    }
+
+    /**
+     * @template TEnum of BackedEnum
+     *
+     * @param  TEnum  $default
+     * @return TEnum
+     */
+    public function choice(string $key, BackedEnum $default): BackedEnum
+    {
+        $value = $this->values[$key] ?? $default->value;
+
+        $choice = is_string($value) ? $default::tryFrom($value) : null;
+
+        if (! $choice instanceof BackedEnum) {
+            $allowed = implode(', ', array_map(static fn (BackedEnum $case): int|string => $case->value, $default::cases()));
+
+            throw InvalidFortisConfiguration::invalid($this->path($key), "one of: {$allowed}");
+        }
+
+        return $choice;
     }
 
     /**

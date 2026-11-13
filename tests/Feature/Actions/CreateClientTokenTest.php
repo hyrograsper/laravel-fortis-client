@@ -6,6 +6,7 @@ use Hyrograsper\Fortis\Actions\Elements\CreateClientToken;
 use Hyrograsper\Fortis\Data\ClientToken;
 use Hyrograsper\Fortis\Enums\ElementsAction;
 use Hyrograsper\Fortis\Exceptions\FortisApiException;
+use Hyrograsper\Fortis\Exceptions\FortisOutcomeUnknown;
 use Hyrograsper\Fortis\Exceptions\InvalidFortisResponse;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -50,12 +51,13 @@ it('rejects a negative amount before calling Fortis', function (): void {
 });
 
 it('surfaces a validation error with the Fortis detail', function (): void {
-    Http::fake(['*' => Http::response(fortisFixture('errors/validation'), 422)]);
+    Http::fake(['*' => Http::response(fortisFixture('errors/over-refund'), 422)]);
 
     expect(fn (): ClientToken => app(CreateClientToken::class)->handle(1500, ElementsAction::AuthOnly))
         ->toThrow(function (FortisApiException $exception): void {
             expect($exception->isValidationError())->toBeTrue()
-                ->and($exception->detail)->toBe('Invalid amount');
+                ->and($exception->detail)->toBe('Data Validation Failed.')
+                ->and($exception->fieldErrors())->toBe(['transaction_amount' => ['Cannot refund more than the original amount']]);
         });
 });
 
@@ -72,4 +74,27 @@ it('keeps the client token out of dumps', function (): void {
     expect(print_r($token, true))->not->toContain('fake-client-token')
         ->and($token->__debugInfo())->toBe(['value' => '[redacted]'])
         ->and($token->value())->toBe('fake-client-token');
+});
+
+it('resends an intention Fortis did not process', function (): void {
+    $requests = fakeFortisSteps([7, Http::response(['detail' => 'Too Many Requests'], 429), Http::response(fortisFixture('elements/intention'))]);
+
+    expect(app(CreateClientToken::class)->handle(1300, ElementsAction::Sale)->value())->toBe('fake-client-token')
+        ->and($requests)->toHaveCount(3);
+});
+
+it('does not resend an intention that timed out', function (): void {
+    $requests = fakeFortisSteps([28]);
+
+    expect(fn (): ClientToken => app(CreateClientToken::class)->handle(1300, ElementsAction::Sale))
+        ->toThrow(FortisOutcomeUnknown::class, 'POST /v1/elements/transaction/intention')
+        ->and($requests)->toHaveCount(1);
+});
+
+it('does not resend an intention that got a bad gateway', function (): void {
+    $requests = fakeFortisSteps([Http::response(['detail' => 'Bad Gateway'], 502)]);
+
+    expect(fn (): ClientToken => app(CreateClientToken::class)->handle(1300, ElementsAction::Sale))
+        ->toThrow(FortisOutcomeUnknown::class)
+        ->and($requests)->toHaveCount(1);
 });

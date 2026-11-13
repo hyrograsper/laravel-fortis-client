@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Hyrograsper\Fortis\Config\Environment;
 use Hyrograsper\Fortis\Config\FortisConfig;
+use Hyrograsper\Fortis\Config\WriteRetryMode;
 use Hyrograsper\Fortis\Exceptions\InvalidFortisConfiguration;
 
 it('builds a sandbox config from the config array', function (): void {
@@ -202,3 +203,27 @@ it('rejects status codes that are neither a list nor a string', function (): voi
     expect(fn (): FortisConfig => FortisConfig::fromArray(fortisTestConfig(['retry' => ['on_status_codes' => 503]])))
         ->toThrow(InvalidFortisConfiguration::class, 'fortis.retry.on_status_codes');
 });
+
+it('retries writes only when it is safe by default', function (): void {
+    $retry = fortisTestConfig()['retry'];
+    unset($retry['writes']);
+
+    $config = FortisConfig::fromArray([...fortisTestConfig(), 'retry' => $retry]);
+
+    expect($config->retry->writes)->toBe(WriteRetryMode::Safe)
+        ->and((require dirname(__DIR__, 2).'/config/fortis.php')['retry']['writes'])->toBe('safe');
+});
+
+it('reads the write retry mode', function (string $value, WriteRetryMode $mode): void {
+    $config = FortisConfig::fromArray(fortisTestConfig(['retry' => ['writes' => $value]]));
+
+    expect($config->retry->writes)->toBe($mode);
+})->with([
+    ['off', WriteRetryMode::Off],
+    ['safe', WriteRetryMode::Safe],
+]);
+
+it('rejects an unknown write retry mode', function (mixed $value): void {
+    expect(fn (): FortisConfig => FortisConfig::fromArray(fortisTestConfig(['retry' => ['writes' => $value]])))
+        ->toThrow(InvalidFortisConfiguration::class, 'The Fortis configuration value [fortis.retry.writes] must be one of: safe, off.');
+})->with(['always', true]);

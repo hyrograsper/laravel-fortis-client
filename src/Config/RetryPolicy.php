@@ -16,6 +16,7 @@ final readonly class RetryPolicy
         public int $maxDelayMilliseconds,
         public bool $onConnectionError,
         public array $statusCodes,
+        public WriteRetryMode $writes,
     ) {}
 
     public static function fromReader(ConfigReader $reader): self
@@ -27,6 +28,7 @@ final readonly class RetryPolicy
             maxDelayMilliseconds: $reader->integer('max_delay', 0),
             onConnectionError: $reader->boolean('on_connection_error'),
             statusCodes: $reader->statusCodes('on_status_codes'),
+            writes: $reader->choice('writes', WriteRetryMode::Safe),
         );
     }
 

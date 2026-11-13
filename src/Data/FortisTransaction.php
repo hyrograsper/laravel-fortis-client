@@ -17,12 +17,14 @@ use Hyrograsper\Fortis\Http\Payload;
 final readonly class FortisTransaction
 {
     /**
+     * @param  list<TransactionReference>  $transactionReferences  only with TransactionExpand::TransactionReferences
      * @param  array<mixed>  $attributes
      */
     public function __construct(
         public string $id,
         public ?int $statusCode,
         public ?int $reasonCodeId,
+        public ?int $typeId,
         public ?int $transactionAmount,
         public ?int $authAmount,
         public ?string $authCode,
@@ -35,7 +37,16 @@ final readonly class FortisTransaction
         public ?string $cvvResponse,
         public ?string $verbiage,
         public ?string $transactionApiId,
+        public ?string $orderNumber,
+        public ?string $locationId,
+        public ?string $batch,
         public ?string $transactionBatchId,
+        public ?string $entryModeId,
+        public ?bool $refundable,
+        public ?bool $voidable,
+        public ?bool $completable,
+        public ?bool $settled,
+        public array $transactionReferences,
         public array $attributes,
     ) {}
 
@@ -45,6 +56,7 @@ final readonly class FortisTransaction
             id: $data->requiredString('id'),
             statusCode: $data->integer('status_code'),
             reasonCodeId: $data->integer('reason_code_id'),
+            typeId: $data->integer('type_id'),
             transactionAmount: $data->integer('transaction_amount'),
             authAmount: $data->integer('auth_amount'),
             authCode: $data->string('auth_code'),
@@ -57,7 +69,19 @@ final readonly class FortisTransaction
             cvvResponse: $data->string('cvv_response'),
             verbiage: $data->string('verbiage'),
             transactionApiId: $data->string('transaction_api_id'),
+            orderNumber: $data->string('order_number'),
+            locationId: $data->string('location_id'),
+            batch: $data->string('batch'),
             transactionBatchId: $data->string('transaction_batch_id'),
+            entryModeId: $data->string('entry_mode_id'),
+            refundable: $data->boolean('is_refundable'),
+            voidable: $data->boolean('is_voidable'),
+            completable: $data->boolean('is_completable'),
+            settled: $data->boolean('is_settled'),
+            transactionReferences: array_map(
+                TransactionReference::fromPayload(...),
+                $data->items('transaction_references') ?? [],
+            ),
             attributes: $data->toArray(),
         );
     }
@@ -90,5 +114,19 @@ final readonly class FortisTransaction
     public function isCaptured(): bool
     {
         return $this->status()?->isCaptured() ?? false;
+    }
+
+    /**
+     * An approved refund. Fortis answers a refund with HTTP 200 whether it was
+     * approved or declined, so check this (or isDeclined()) on every refund.
+     */
+    public function isRefunded(): bool
+    {
+        return $this->status() === StatusCode::Refunded;
+    }
+
+    public function isDeclined(): bool
+    {
+        return $this->status() === StatusCode::Declined;
     }
 }

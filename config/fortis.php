@@ -42,6 +42,17 @@ return [
          * Only these HTTP statuses are retried. A comma separated string or an array.
          */
         'on_status_codes' => env('FORTIS_HTTP_RETRY_STATUS_CODES', '429,502,503,504'),
+
+        /*
+         * Writes (refund, capture, client token) are never retried blindly.
+         * "safe": resend only when Fortis provably did not process the request
+         * (429, connection refused before sending), or when the operation can
+         * detect a replay: refunds carry your transaction_api_id and captures are
+         * single-shot, so a replay is resolved by looking the result up.
+         * "off": send every write once.
+         * Reads (GET) follow the settings above.
+         */
+        'writes' => env('FORTIS_HTTP_RETRY_WRITES', 'safe'),
     ],
 
     /*

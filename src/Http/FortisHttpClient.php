@@ -25,14 +25,19 @@ final readonly class FortisHttpClient
     ) {}
 
     /**
-     * @param  array<string, scalar>  $query
+     * A read, retried on the configured connection errors and statuses.
+     *
+     * @param  array<string, scalar|array<string, scalar>>  $query
      */
     public function get(string $path, array $query = []): Payload
     {
-        return $this->send('GET', $path, $this->request(), ['query' => $query]);
+        return $this->send('GET', $path, $this->retrying($this->request()), ['query' => $query]);
     }
 
     /**
+     * A write, sent exactly once. Whether it may be sent again is the caller's
+     * decision (see WriteRetry); failures say whether Fortis may have processed it.
+     *
      * @param  array<string, mixed>  $body
      */
     public function post(string $path, array $body): Payload
@@ -41,6 +46,8 @@ final readonly class FortisHttpClient
     }
 
     /**
+     * A write, sent exactly once. See post().
+     *
      * @param  array<string, mixed>  $body
      */
     public function patch(string $path, array $body): Payload
@@ -53,7 +60,7 @@ final readonly class FortisHttpClient
      */
     public function getUncached(string $path): Payload
     {
-        $request = $this->request()->withHeaders([
+        $request = $this->retrying($this->request())->withHeaders([
             'Cache-Control' => 'no-cache',
             'Pragma' => 'no-cache',
         ]);
@@ -89,8 +96,6 @@ final readonly class FortisHttpClient
 
     private function request(): PendingRequest
     {
-        $retry = $this->config->retry;
-
         return $this->http
             ->createPendingRequest()
             ->baseUrl($this->config->baseUrl())
@@ -101,13 +106,19 @@ final readonly class FortisHttpClient
             ])
             ->acceptJson()
             ->timeout($this->config->timeoutSeconds)
-            ->connectTimeout($this->config->connectTimeoutSeconds)
-            ->retry(
-                $retry->attempts,
-                static fn (int $attempt): int => $retry->delayForAttempt($attempt),
-                $this->shouldRetry(...),
-                throw: false,
-            );
+            ->connectTimeout($this->config->connectTimeoutSeconds);
+    }
+
+    private function retrying(PendingRequest $request): PendingRequest
+    {
+        $retry = $this->config->retry;
+
+        return $request->retry(
+            $retry->attempts,
+            static fn (int $attempt): int => $retry->delayForAttempt($attempt),
+            $this->shouldRetry(...),
+            throw: false,
+        );
     }
 
     private function shouldRetry(Throwable $exception): bool

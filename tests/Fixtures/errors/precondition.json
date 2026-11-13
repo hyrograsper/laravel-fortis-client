@@ -1,0 +1,19 @@
+{
+    "type": "Error",
+    "id": "00000000-0000-0000-0000-000000000000",
+    "statusCode": 412,
+    "title": "Precondition Failed",
+    "detail": "\"filter.previous_transaction_id\" is not allowed",
+    "meta": {
+        "details": [
+            {
+                "message": "\"filter.previous_transaction_id\" is not allowed",
+                "path": [
+                    "filter",
+                    "previous_transaction_id"
+                ],
+                "type": "object.unknown"
+            }
+        ]
+    }
+}

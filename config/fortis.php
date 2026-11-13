@@ -12,7 +12,7 @@ return [
      * API credentials. Keep them in the environment, never in code.
      */
     'user_id' => env('FORTIS_USER_ID'),
-    'api_key' => env('FORTIS_API_KEY'),
+    'api_key' => env('FORTIS_USER_API_KEY'),
     'developer_id' => env('FORTIS_DEVELOPER_ID'),
 
     'location_id' => env('FORTIS_LOCATION_ID'),

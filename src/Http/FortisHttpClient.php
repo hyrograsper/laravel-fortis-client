@@ -14,6 +14,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Psr\Log\LoggerInterface;
+use stdClass;
 use Throwable;
 
 final readonly class FortisHttpClient
@@ -42,7 +43,7 @@ final readonly class FortisHttpClient
      */
     public function post(string $path, array $body): Payload
     {
-        return $this->send('POST', $path, $this->request(), ['json' => $body]);
+        return $this->send('POST', $path, $this->request(), ['json' => $this->jsonObject($body)]);
     }
 
     /**
@@ -52,7 +53,17 @@ final readonly class FortisHttpClient
      */
     public function patch(string $path, array $body): Payload
     {
-        return $this->send('PATCH', $path, $this->request(), ['json' => $body]);
+        return $this->send('PATCH', $path, $this->request(), ['json' => $this->jsonObject($body)]);
+    }
+
+    /**
+     * A write, sent exactly once. See post().
+     *
+     * @param  array<string, mixed>  $body
+     */
+    public function put(string $path, array $body = []): Payload
+    {
+        return $this->send('PUT', $path, $this->request(), ['json' => $this->jsonObject($body)]);
     }
 
     /**
@@ -66,6 +77,17 @@ final readonly class FortisHttpClient
         ]);
 
         return $this->send('GET', $path, $request, ['query' => ['_' => bin2hex(random_bytes(8))]]);
+    }
+
+    /**
+     * Fortis expects a JSON object; an empty PHP array would encode as [].
+     *
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>|stdClass
+     */
+    private function jsonObject(array $body): array|stdClass
+    {
+        return $body === [] ? new stdClass : $body;
     }
 
     /**

@@ -17,4 +17,9 @@ final class InvalidFortisResponse extends UnexpectedValueException
     {
         return new self("The Fortis API response is missing the field [{$field}].");
     }
+
+    public static function voidNotConfirmed(string $transactionId): self
+    {
+        return new self("The Fortis API response did not confirm the void of transaction [{$transactionId}].");
+    }
 }

@@ -18,6 +18,7 @@ use Override;
  * @method static FortisTransaction|null findTransactionByApiId(string $transactionApiId)
  * @method static FortisTransaction captureTransaction(string $transactionId, int $amount, ?string $orderNumber = null, ?string $customerId = null)
  * @method static FortisTransaction refundTransaction(string $transactionId, int $amount, string $transactionApiId)
+ * @method static FortisTransaction voidTransaction(string $transactionId)
  *
  * @see FortisClient
  */

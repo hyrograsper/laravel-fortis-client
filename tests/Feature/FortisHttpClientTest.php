@@ -68,6 +68,27 @@ it('sends patch requests with a json body', function (): void {
         && $request->data() === ['amount' => 5]);
 });
 
+it('sends put requests with a json body', function (): void {
+    Http::fake(['*' => Http::response(['data' => []])]);
+
+    fortisClient()->put('/v1/things/abc', ['amount' => 5]);
+
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
+        && $request->body() === '{"amount":5}');
+});
+
+it('sends an empty write body as a json object, not an array', function (string $method): void {
+    Http::fake(['*' => Http::response(['data' => []])]);
+
+    match ($method) {
+        'POST' => fortisClient()->post('/v1/things', []),
+        'PATCH' => fortisClient()->patch('/v1/things/abc', []),
+        'PUT' => fortisClient()->put('/v1/things/abc'),
+    };
+
+    Http::assertSent(fn (Request $request): bool => $request->body() === '{}');
+})->with(['POST', 'PATCH', 'PUT']);
+
 it('applies the configured timeouts', function (): void {
     config()->set('fortis.timeout', 12);
     config()->set('fortis.connect_timeout', 4);
@@ -299,13 +320,13 @@ it('sends a write only once, even for an allowlisted status', function (string $
 
     $exception = catchFortisApiException(fn (): Payload => $method === 'POST'
         ? fortisClient()->post('/v1/things', [])
-        : fortisClient()->patch('/v1/things/abc', []));
+        : ($method === 'PATCH' ? fortisClient()->patch('/v1/things/abc', []) : fortisClient()->put('/v1/things/abc')));
 
     expect($exception->status)->toBe(503)
         ->and($exception->outcome())->toBe(RequestOutcome::Unknown);
 
     Http::assertSentCount(1);
-})->with(['POST', 'PATCH']);
+})->with(['POST', 'PATCH', 'PUT']);
 
 it('sends a write only once on a connection failure and says whether it was sent', function (int $errno, RequestOutcome $outcome): void {
     $attempts = 0;

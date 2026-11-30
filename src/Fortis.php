@@ -9,6 +9,7 @@ use Hyrograsper\Fortis\Actions\Transactions\CaptureTransaction;
 use Hyrograsper\Fortis\Actions\Transactions\FindTransactionByApiId;
 use Hyrograsper\Fortis\Actions\Transactions\GetTransaction;
 use Hyrograsper\Fortis\Actions\Transactions\RefundTransaction;
+use Hyrograsper\Fortis\Actions\Transactions\VoidTransaction;
 use Hyrograsper\Fortis\Data\ClientToken;
 use Hyrograsper\Fortis\Data\FortisTransaction;
 use Hyrograsper\Fortis\Enums\ElementsAction;
@@ -50,5 +51,10 @@ final readonly class Fortis
     public function refundTransaction(string $transactionId, int $amount, string $transactionApiId): FortisTransaction
     {
         return $this->container->make(RefundTransaction::class)->handle($transactionId, $amount, $transactionApiId);
+    }
+
+    public function voidTransaction(string $transactionId): FortisTransaction
+    {
+        return $this->container->make(VoidTransaction::class)->handle($transactionId);
     }
 }

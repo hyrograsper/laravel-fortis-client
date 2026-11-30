@@ -48,6 +48,10 @@ if ($transaction->isSuccessful()) {
     Fortis::captureTransaction($transactionId, amount: 1500);
 }
 
+// Releases the hold of an authorization that will not be captured. Returns only
+// when Fortis confirms the void (status 201); otherwise it throws.
+Fortis::voidTransaction($transactionId);
+
 $refund = Fortis::refundTransaction($transactionId, amount: 500, transactionApiId: "refund-{$refundId}-1");
 
 if (! $refund->isRefunded()) {
@@ -98,7 +102,7 @@ Reads (GET) are retried on connection errors and on the statuses in
 
 Writes are never retried blindly. With `retry.writes = safe` (the default):
 
-| Failure | Meaning | Refund / capture | Client token |
+| Failure | Meaning | Refund / capture / void | Client token |
 | --- | --- | --- | --- |
 | 429, or refused before sending (cURL couldn't resolve, connect or handshake) | not processed | resent | resent |
 | timeout after sending (cURL 28), dropped connection, 5xx | outcome unknown | resent | not resent |
@@ -109,11 +113,13 @@ A refund resend reuses your `transactionApiId`. If Fortis answers it with
 client looks that refund up and returns it (approved or declined). A capture can
 only happen once per authorization. If a resend gets "Cannot Auth complete a
 non-auth-only transaction", the client reads the transaction and returns it when
-it is captured (status 101) for the same amount.
+it is captured (status 101) for the same amount. A void can also only happen
+once. If a resend gets "Transaction is not voidable", the client reads the
+transaction and returns it when it is voided (status 201).
 
 A write that may have been processed and cannot be settled this way throws
 `FortisOutcomeUnknown` (with `method` and `path`). Reconcile before you try again:
-`findTransactionByApiId()` for a refund, `getTransaction()` for a capture.
+`findTransactionByApiId()` for a refund, `getTransaction()` for a capture or void.
 Connection failures carry an `outcome` (`RequestOutcome::NotProcessed` or
 `Unknown`), and `FortisApiException::outcome()` says the same for a status.
 
